@@ -1,0 +1,16 @@
+# Deploy غیرفعال — رای‌نو فقط روی LAN داخلی (PostgreSQL + local-api-server) استقرار می‌شود.
+# راهنما: docs/deploy-internal.md
+#
+# GitHub Pages + Supabase Cloud دیگر پشتیبانی نمی‌شود.
+name: Deploy to GitHub Pages (disabled)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  notice:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::GitHub Pages deploy غیرفعال است. از docs/deploy-internal.md برای استقرار LAN استفاده کنید."
+          exit 1

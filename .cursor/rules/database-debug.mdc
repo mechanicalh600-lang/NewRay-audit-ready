@@ -1,0 +1,33 @@
+---
+description: دیباگ دیتابیس PostgreSQL محلی NewRay
+globs:
+  - scripts/db-debug.mjs
+  - scripts/**/*.mjs
+  - supabase/**
+---
+
+# دیباگ دیتابیس
+
+برای بررسی داده و اسکیما از `scripts/db-debug.mjs` استفاده کن (`.env.local` → postgres superuser).
+
+## دستورات
+
+- `npm run db:ping` — تست اتصال
+- `npm run db:tables` — جداول + تعداد ردیف
+- `npm run db:describe equipment` — ستون‌ها
+- `npm run db:sample equipment 5` — نمونه داده
+- `node scripts/db-debug.mjs query "SELECT ..."` — SELECT
+- `node scripts/db-debug.mjs rls [table]` — سیاست RLS
+- `node scripts/db-debug.mjs as-user <uuid> ADMIN "SELECT ..."` — شبیه‌سازی RLS کاربر
+- `node scripts/db-debug.mjs exec --write "UPDATE ..."` — تغییر داده (فقط با `--write`)
+
+## نقش‌ها
+
+- پیش‌فرض: `postgres` (دسترسی کامل، RLS bypass)
+- `--app`: `newray_app` (مثل API production)
+
+## اسکیما
+
+- مرجع: `supabase/schema_full.sql`
+- migrations: `supabase/migrations/`
+- audit کد vs DB: `npm run db:audit`

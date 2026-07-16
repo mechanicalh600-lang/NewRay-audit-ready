@@ -1,0 +1,79 @@
+---
+description: چک‌لیست استقرار و امنیت NewRay — قبل از هرگونه deploy
+globs:
+  - "docs/**"
+  - "scripts/{preflight,setup-production-db,build-liara*}.{mjs,js,ps1}"
+  - "liara.json"
+  - ".env*"
+---
+
+# استقرار و امنیت — NewRay
+
+## قبل از استقرار (Go-Live Checklist)
+
+### ۱) امنیت کلیدها (بحرانی)
+- [ ] `.env` و `.env.local` در git نیستند (`.gitignore` را تأیید کنید).
+- [ ] `LOCAL_API_JWT_SECRET` ≥ ۳۲ کاراکتر تصادفی است (نه رشته dev).
+- [ ] `POSTGRES_PASSWORD` قوی و منحصر به این پروژه.
+- [ ] کلید Google/Gemini (اگر استفاده می‌شود) فقط سمت سرور است (نه `VITE_`).
+- [ ] `VITE_API_KEY` = یک کلید تصادفی، نه مقدار نمونه.
+- [ ] اگر کلیدی لو رفته، revoke و چرخش کنید.
+
+### ۲) دیتابیس
+- [ ] `npm run db:migrate` اجرا شده (آخرین migration: `zz_security_hardening_final`).
+- [ ] `npm run db:setup-app-role` اجرا شده (نقش `newray_app`).
+- [ ] API با `newray_app` وصل می‌شود (نه `postgres`).
+- [ ] `FORCE ROW LEVEL SECURITY` روی جداول حساس فعال.
+- [ ] `npm run db:reset-admin` اجرا شده، سپس admin رمز تغییر داده.
+- [ ] `is_default_password = false` برای admin.
+
+### ۳) API server
+- [ ] `CORS_ORIGIN` به origin مشخص محدود (نه `*`).
+- [ ] `LOCAL_API_REQUIRE_SESSION=true`.
+- [ ] `LOCAL_API_RATE_MAX` و `LOCAL_API_AUTH_RATE_MAX` تنظیم.
+- [ ] `npm run preflight` بدون خطا.
+
+### ۴) بک‌آپ
+- [ ] استراتژی backup فعال (WAL archiving یا pg_dump روزانه).
+- [ ] restore backup تست شده.
+- [ ] `scripts/backup-db.ps1` در cron/Task Scheduler.
+
+### ۵) مانیتورینگ
+- [ ] لاگ API در فایل (با rotation).
+- [ ] `data_change_audit` فعال و `changed_by` کاربر واقعی را نشان می‌دهد.
+- [ ] `software_errors` جدول مانیتور می‌شود.
+
+## استقرار LAN (داخلی)
+- مستندات: `docs/deploy-internal.md`
+- nginx: `scripts/nginx-internal.example.conf`
+- PM2: `scripts/pm2-ecosystem.example.cjs`
+- HTTPS: `scripts/nginx-https-snippet.conf`
+
+## استقرار Liara
+- مستندات: `docs/deploy-liara.md`
+- `liara.json` تنظیم شده.
+- `npm run build:liara` برای ساخت artefact.
+
+## استقرار GitHub Pages (Static)
+- مستندات: `docs/deploy-github-pages.md`
+- فقط فرانت (با Supabase Cloud API).
+- `npm run deploy`.
+
+## چک‌لیست امنیتی پس از استقرار
+- [ ] تست با کاربر عادی: نباید داده کاربر دیگر ببیند.
+- [ ] تست RLS: `node scripts/db-debug.mjs as-user <uuid> <role> "SELECT ..."`.
+- [ ] تست logout: دکمه back نشست را زنده نمی‌کند.
+- [ ] تست brute-force: بیش از `AUTH_RATE_MAX` تلاش در دقیقه → 429.
+- [ ] تست CSP: در DevTools → Console، خطای CSP نباید باشد.
+- [ ] تست ErrorBoundary: خطای عمدی → نباید localStorage پاک شود.
+
+## پاسخ به حادثه (Incident Response)
+- اگر توکن لو رفت: revoke + چرخش + بررسی `data_change_audit` برای دسترسی مشکوک.
+- اگر SQL injection مشکوک: بررسی `data_change_audit` + بررسی query‌های admin.
+- اگر داده حذف شد: از backup بازیابی + بررسی `data_change_audit` برای مقصر.
+
+## موارد به‌تعویق‌افتاده (طبق پروژه فعلی)
+- کلیدهای `.env` در git history (باید با `git filter-repo` پاک شوند).
+- کلید Gemini در فرانت (باید به بک‌اند منتقل شود).
+- `xlsx@0.18.5` (آسیب‌پذیر — به `exceljs` مهاجرت).
+- TS strict mode خاموش (تدریجی فعال شود).

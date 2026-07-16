@@ -1,0 +1,138 @@
+---
+description: چالش‌ها و قراردادهای موتور فرم/گزارش داینامیک NewRay — قبل از توسعه این فایل را بخوان
+globs:
+  - "services/reportDefinitions.ts"
+  - "services/reportTemplates.ts"
+  - "services/dynamicReports.ts"
+  - "services/entityFormRuntime.ts"
+  - "services/processFormDefinitions.ts"
+  - "components/DynamicFormRenderer.tsx"
+  - "components/formDesign/**"
+  - "components/reportTemplate/**"
+  - "pages/reports/**"
+  - "utils/validateDynamicForm.ts"
+  - "utils/selectOptionsFromTable.ts"
+  - "utils/reportTemplateRuntime.ts"
+---
+
+# موتور داینامیک NewRay — چالش‌ها و قراردادها
+
+> ⚠️ این rule **بحرانی** است. قبل از هر تغییری در موتور داینامیک، آن را کامل بخوانید.
+> مرجع کامل: `@docs/CHALLENGES_AND_KNOWN_ISSUES.md`
+
+## وجه تمایز NewRay
+قلب نرم‌افزار **فرم و گزارش کاملاً داینامیک** است. ادمین در آینده بدون کدنویسی، فرم‌ها را تغییر می‌دهد. این یعنی هر ضعف در موتور، کل سیستم را تحت تأثیر قرار می‌دهد.
+
+## چالش‌های ذاتی No-Code (که باید مدنظر باشند)
+
+### ۱) Schema Evolution (بحرانی — هنوز حل نشده)
+وقتی ادمین فیلدی را حذف/تغییر می‌دهد، داده‌های قدیمی چه می‌شوند؟
+- **وضعیت فعلی**: رکوردهای قدیمی با schema جدید رندر می‌شوند → داده شکسته.
+- **راه‌حل مورد نیاز**: هر رکورد باید `schema_version` و snapshot از schema در زمان ثبت داشته باشد.
+- **قبل از توسعه**: اگر کاری به schema مربوط است، snapshot را اضافه کنید.
+
+### ۲) Computed Fields (غایب)
+- فیلد محاسباتی (A+B=C، IF(X,Y,Z)) پشتیبانی نمی‌شود.
+- **راه‌حل**: افزودن `computed: { expression, dependsOn }` به field schema.
+- برای ارزیابی expression: `evaluateTemplateExpression` از `services/reportTemplates.ts`.
+
+### ۳) File Upload (غایب)
+- type=file در فرم پویا نیست.
+- در CMMS صنعتی، ضمیمه حیاتی است (عکس، PDF، فنی).
+
+### ۴) Repeatable Sections (محدود)
+- فقط string list. نه structured (مثل لیست قطعات با نام/تعداد/واحد).
+
+### ۵) Conditional Required (غایب)
+- نمی‌توان گفت «فیلد X اگر Y=true باشد required است».
+
+### ۶) Per-field Permissions (غایب)
+- نمی‌توان گفت «فیلد X فقط برای admin قابل ویرایش».
+
+### ۷) Multi-condition Visibility (محدود)
+- فقط equality (`showIf: { field, value }`). نه and/or.
+
+## قراردادهای امنیتی موتور داینامیک (بحرانی)
+
+### Expression Engine
+- **هرگز** `eval()`, `new Function()`, `Function()` استفاده نکنید.
+- همیشه از `evaluateTemplateExpression` در `services/reportTemplates.ts` استفاده کنید.
+- عملیات مجاز: `+ - * / %`, مقایسه, منطقی, پرانتز, شناسه.
+- توابع مجاز: `IF`, `SUM`, `AVG`, `MIN`, `MAX`, `ROUND`, `CONCAT`, `DATE_DIFF`.
+- اگر تابع جدید نیاز بود، به `resolveFunction` در همان فایل اضافه کنید.
+
+### Lookup از جدول دیگر
+- **هرگز** `select('*')` از `app_users` استفاده نکنید (نشت password_hash).
+- از `fetchSelectOptionsFromTable` در `utils/selectOptionsFromTable.ts` استفاده کنید — فقط ستون‌های label/value را query می‌کند.
+- `app_users` از `SELECT_OPTIONS_TABLES` حذف شده. برای انتخاب کاربر/پرسنل از `personnel` استفاده کنید.
+
+### SQL Query Builder (Admin)
+- `exec_read_only_query` اکنون blocklist دارد (password_hash, pg_shadow, etc.).
+- **هرگز** blocklist را دور نزنید.
+- اگر جدول حساس جدید اضافه کردید، آن را به blocklist در `supabase_migration_zz_exec_read_only_hardening.sql` اضافه کنید.
+
+### Template Storage
+- template‌ها در `report_templates` با `template_key` منحصر ذخیره می‌شوند.
+- هر کاربر authenticated می‌تواند template را ویرایش کند (در حال حاضر). اگر permission خواستید، در API enforce کنید.
+- **هرگز** template را با `eval` اجرا نکنید.
+
+## معماری فعلی (لایه‌بندی)
+
+```
+Definition Layer:
+  services/reportDefinitions.ts        # تعریف گزارش‌های پویا
+  services/processFormDefinitions.ts   # تعریف فرم‌های فرآیند
+
+Template Layer:
+  services/reportTemplates.ts          # موتور template + expression engine
+
+Runtime Layer:
+  services/dynamicReports.ts           # runtime گزارش
+  services/entityFormRuntime.ts        # runtime فرم entity
+  utils/reportTemplateRuntime.ts       # توابع runtime
+
+Renderer Layer:
+  components/DynamicFormRenderer.tsx   # رندر فرم
+  components/ReportModulePage.tsx      # صفحه گزارش
+  components/reportTemplate/*          # رندر template
+```
+
+## Type System مشترک
+`ReportFieldSchema` در `services/reportDefinitions.ts` بین گزارش و فرآیند مشترک است. اگر نوع فیلد جدید اضافه کردید:
+1. به `ReportFieldSchema.type` اضافه کنید.
+2. در `DynamicFormRenderer.tsx` رندر آن را بنویسید.
+3. در `utils/validateDynamicForm.ts` validation آن را بنویسید.
+4. در `pages/reports/reportFormDesign.constants.ts` → `mapFieldTypeToSql` نوع SQL آن را بنویسید.
+5. در `services/dynamicReports.ts` و `services/entityFormRuntime.ts` نحوه save/load آن را بنویسید.
+
+## Validation
+- همیشه قبل از save، `validateDynamicForm` را صدا بزنید.
+- خطاها باید فارسی و واضح باشند.
+- **هرگز** `alert()` در validation استفاده نکنید (۱۲ مورد وجود دارد — باید حذف شوند).
+
+## ذخیره‌سازی
+- گزارش‌های پویا: `report_records.payload` (jsonb).
+- فرم‌های فرآیند: جدول entity مجزا (مثلاً `work_orders`).
+- **توجه**: دو مدل ناهماهنگ است. در آینده باید یکپارچه شود.
+
+## طراحی Designer (برای ادمین غیرفنی)
+- `pages/reports/ReportFormDesign.tsx` (1737 خط) — designer فرم.
+- `pages/reports/ReportTemplateDesign.tsx` (2268 خط) — designer template.
+- این فایل‌ها بزرگ هستند. اگر کاری در آنها دارید، فقط بخش مربوطه را با `@` لود کنید.
+- undo/redo وجود دارد (۵۰ past + ۴۰ future) — آن را حفظ کنید.
+
+## گزارش‌های Matrix
+- aggregation در حال حاضر سمت کلاینت است (کند برای داده بزرگ).
+- اگر می‌توانید، aggregation را سمت سرور ببرید (RPC یا view).
+- `get_report_matrix_cell_value` RPC وجود دارد — از آن استفاده کنید.
+
+## Print/PDF
+- `utils/pdfExport.ts` (html2pdf.js) — rasterize است (نه vector).
+- برای چاپ با کیفیت بالا، نیاز به migrate به PDF vector است.
+
+## قبل از توسعه موتور داینامیک
+1. `@docs/CHALLENGES_AND_KNOWN_ISSUES.md` را بخوانید.
+2. بفهمید کدام چالش‌ها حل شده و کدام نه.
+3. اگر کاری می‌کنید که به schema evolution مربوط است، snapshot را اضافه کنید.
+4. اگر expression جدید نیاز است، به `resolveFunction` اضافه کنید (نه eval).
+5. اگر lookup جدید نیاز است، به `SELECT_OPTIONS_TABLES` اضافه کنید (نه app_users).

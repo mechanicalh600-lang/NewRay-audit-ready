@@ -1,0 +1,3 @@
+-- این migration قبلاً باعث خطا می‌شد (تضاد با rls_per_user.sql).
+-- همه کارهای آن در supabase_migration_zzz_final_consolidated.sql انجام شده است.
+-- این فایل خالی نگه داشته شده تا ترتیب اجرای migration‌ها حفظ شود.

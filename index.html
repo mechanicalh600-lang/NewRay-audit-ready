@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- CSP فقط در production (از طریق nginx یا build) اعمال می‌شود.
+         در dev mode، Vite نیاز به eval و ws: دارد که CSP سخت‌گیرانه آن را مسدود می‌کند. -->
+    <title>رای‌نو</title>
+    <script>
+      // Recover route redirected by public/404.html on GitHub Pages.
+      (function() {
+        var redirect = window.location.search.match(/[?&]\/(.*)$/);
+        if (!redirect) return;
+
+        var path = redirect[1].replace(/~and~/g, '&');
+        var cleanUrl =
+          window.location.pathname.replace(/\/$/, '') +
+          '/' +
+          path.split('&')[0] +
+          (path.split('&')[1] ? '?' + path.split('&').slice(1).join('&') : '') +
+          window.location.hash;
+
+        window.history.replaceState(null, '', cleanUrl);
+      })();
+    </script>
+    <link rel="preload" href="/fonts/Vazirmatn-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#800020" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="NewRay" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="سامانه یکپارچه نگهداری، تعمیرات و گردش کار" />
+</head>
+  <body class="bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 transition-colors duration-200">
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

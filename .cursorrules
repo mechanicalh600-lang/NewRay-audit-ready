@@ -1,0 +1,52 @@
+# NewRay — قوانین اصلی (خلاصه)
+# نسخهٔ کامل در .cursor/rules/*.mdc — این فایل برای سازگاری با Cursor قدیم است.
+
+## پروژه
+- NewRay (رای‌نو) — سامانه CMMS/EAM فارسی RTL
+- React 18 + Vite 5 + TypeScript + Tailwind 3 + PostgreSQL
+- بک‌اند: API محلی در scripts/local-api-server.mjs (PostgREST-like)
+
+## قراردادهای بحرانی
+- **هرگز** eval/new Function/dangerouslySetInnerHTML استفاده نکنید.
+- **هرگز** پسورد plain-text ذخیره نکنید — همیشه hashPassword().
+- **هرگز** SQL با string concatenation نسازید — همیشه parameterized ($1, $2).
+- برای شناسه جدول/ستون: quoteId() + assertSafeIdent().
+- برای fetch: از api (apiClient.ts) استفاده کنید — نه fetch مستقیم.
+- feedback کاربر: utils/feedback.ts — هرگز alert().
+- RTL: dir="rtl" روی wrapper‌ها.
+- تاریخ شمسی: utils (getShamsiDate, getTime) یا ShamsiDatePicker.
+
+## ساختار
+- services/ → logic داده
+- pages/ → فقط UI + فراخوانی service
+- utils/ → توابع خالص
+- components/ → مشترک (SmartTable, DynamicFormRenderer, Layout)
+- scripts/ → بک‌اند Node.js + scripts
+- supabase/ → schema + migrations
+
+## صرفه‌جویی توکن
+- قبل از پرسیدن، با grep بگردید.
+- از @file استفاده کنید، نه «فایل X را ببین».
+- کل فایل را paste نکنید — @ استفاده کنید.
+- کارهای بزرگ را بشکنید.
+- chat را هر ۱-۲ ساعت پاک کنید.
+- برای کارهای ساده از Composer (Sonnet) استفاده کنید، نه Opus.
+
+## دستورات
+- npm run dev:stack → اجرا
+- npm run lint → بررسی
+- npm run typecheck → TypeScript
+- npm run db:migrate → migration
+- npm run db:reset-admin → بازنشانی admin
+
+## ممنوعه‌ها
+- npm run build را اجرا نکنید (فقط CI).
+- .env* را تغییر ندهید مگر با تأیید.
+- schema_full.sql را دستی ویرایش نکنید — migration بسازید.
+- indigo/blue رنگ‌ها مگر با تأیید.
+
+## جزئیات بیشتر
+- @docs/architecture_overview.md
+- @docs/CURSOR_TOKEN_OPTIMIZATION.md
+- @REVIEW_REPORT.md
+- @DEPLOY_FIXES.md

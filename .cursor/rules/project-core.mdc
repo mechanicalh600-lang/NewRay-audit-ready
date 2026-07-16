@@ -1,0 +1,105 @@
+---
+description: قوانین اصلی پروژه NewRay — معماری، استک، و قراردادهای کدنویسی. همیشه فعال.
+globs:
+  - "**/*.{ts,tsx,js,mjs,jsx}"
+  - "**/*.{sql,json,md}"
+---
+
+# NewRay — قوانین اصلی پروژه
+
+## هویت پروژه
+- **نام:** NewRay (رای‌نو) — سامانه یکپارچه CMMS/EAM
+- **زبان رابط:** فارسی RTL (همیشه `dir="rtl"`)
+- **نسخه:** 3.0.0
+- **مستندات مرجع:** `docs/architecture_overview.md`, `REVIEW_REPORT.md`, `DEPLOY_FIXES.md`
+
+## استک فنی (تغییر ندهید)
+- **فرانت‌ورک:** React 18 + Vite 5 (نه Next.js)
+- **زبان:** TypeScript 5 (strict mode در حال حاضر خاموش — تدریجی فعال شود)
+- **مسیریابی:** react-router-dom v6 با HashRouter (نه BrowserRouter)
+- **استایل:** Tailwind CSS 3 + CSS variables برای تم رنگی
+- **آیکن‌ها:** lucide-react (هرگز SVG دستی ننویسید اگر آیکن موجود است)
+- **چارت‌ها:** recharts
+- **جدول‌ها:** SmartTable داخلی (در `components/SmartTable.tsx`)
+- **بک‌اند:** API محلی سفارشی در `scripts/local-api-server.mjs` (PostgREST-like)
+- **دیتابیس:** PostgreSQL (مرجع: `supabase/schema_full.sql`)
+- **PWA:** vite-plugin-pwa
+
+## ساختار پوشه‌ها (پایبند باشید)
+```
+apiClient.ts          # کلاینت API (RayApiClient)
+lib/rayApi/           # پیاده‌سازی کلاینت API
+contexts/             # React Context (AppContext, UserContext)
+services/             # لایه سرویس — تمام logic داده اینجا
+utils/                # توابع کمکی خالص
+config/               # ثابت‌ها و تنظیمات
+hooks/                # React hooks
+components/           # کامپوننت‌های مشترک
+pages/                # صفحات اپ (هر صفحه یک فایل)
+features/             # ماژول‌های قابل‌استقلال (مثل inspection)
+routes/               # guards احراز هویت
+scripts/              # Node.js scripts + API server
+supabase/             # schema + migrations
+public/               # استاتیک (فونت Vazirmatn، آیکن‌ها)
+```
+
+## قراردادهای کدنویسی
+
+### ۱) لایه‌بندی (مهم برای جلوگیری از god-files)
+- **Pages** فقط UI + فراخوانی service می‌کنند — نباید مستقیماً `api.from(...)` صدا بزنند.
+- **Services** (`services/*.ts`) تمام logic داده را دارند و از `api` استفاده می‌کنند.
+- **Utils** توابع خالص هستند — نباید `api` یا state فراخوانی کنند.
+- **Hooks** فقط state و side-effect مدیریت می‌کنند.
+
+### ۲) احراز هویت و نشست
+- توکن نشست در `utils/sessionToken.ts` مدیریت می‌شود.
+- هدر نشست با `sessionAuthHeaders()` به fetch اضافه شود.
+- هرگز توکن را در URL قرار ندهید.
+- guards در `routes/guards.tsx`: `RequireAuth`, `RequireAdmin`, `GuestOnly`.
+- نشست‌های `mustChangePassword` فقط به `/auth/v1/change-password`, `/auth/v1/me`, `/auth/v1/logout` دسترسی دارند (اجبار سمت سرور).
+
+### ۳) امنیت (بحرانی)
+- **هرگز** `eval()`, `new Function()`, `dangerouslySetInnerHTML` استفاده نکنید.
+- برای ارزیابی عبارت از `safeEvalExpression` در `services/reportTemplates.ts` استفاده کنید.
+- **هرگز** مقادیر را با string concatenation به SQL نچسبانید — همیشه `$1, $2` parameterized.
+- برای شناسه‌های جدول/ستون از `quoteId()` و `assertSafeIdent()` در `scripts/lib/sql-ident.mjs`.
+- پسورد همیشه با `hashPassword()` از `scripts/lib/password-auth.mjs` هش شود.
+- کلید API/توکن هرگز در کد فرانت هاردکد نشود — فقط `import.meta.env.VITE_*`.
+
+### ۴) TypeScript
+- از `any` پرهیز کنید — اگر مجبور شدید، کامنت بگذارید چرا.
+- برای prop‌های کامپوننت همیشه `interface` یا `type` تعریف کنید.
+- path alias‌ها: `@/*` (ریشه) و `@inspection/*` (features/inspection).
+
+### ۵) RTL و فارسی
+- همیشه `dir="rtl"` روی wrapper‌های اصلی.
+- متن‌های کاربر همیشه فارسی.
+- برای تاریخ شمسی از `utils` (getShamsiDate, getTime) یا `components/ShamsiDatePicker.tsx`.
+- برای پلاک ایران از `components/IranianPlateInput.tsx`.
+
+### ۶) فرم‌ها و اعتبارسنجی
+- فرم‌های پویا با `components/DynamicFormRenderer.tsx`.
+- اعتبارسنجی فرم پویا: `utils/validateDynamicForm.ts`.
+- feedback کاربر از `utils/feedback.ts` — هرگز `alert()` استفاده نکنید.
+
+### ۷) دسترسی به داده (RLS)
+- جداول per-user (`personal_notes`, `user_column_preferences`, `announcement_acknowledgments`, `cartable_item_reads`, `messages`) در لایه API به‌طور خودکار فیلتر می‌شوند.
+- هرگز در فرانت به فیلتر per-user اتکا نکنید — همیشه سمت سرور enforce می‌شود.
+- برای migration جدید همیشه `FORCE ROW LEVEL SECURITY` و policy با `current_setting('app.user_id', true)`.
+
+## دستورات پرکاربرد
+```bash
+npm run dev:stack          # اجرای API + Vite
+npm run lint               # بررسی کد
+npm run typecheck          # TypeScript check
+npm run db:migrate         # اعمال migrationها
+npm run db:reset-admin     # بازنشانی admin به admin/admin
+npm run db:audit           # بررسی اسکیما
+npm run preflight          # typecheck + test + build
+```
+
+## خط‌فرمان‌های ممنوعه
+- ❌ `npm run build` را اجرا نکنید (فقط در CI).
+- ❌ فایل‌های `.env*` را تغییر ندهید مگر با تأیید کاربر.
+- ❌ `schema_full.sql` را دستی ویرایش نکنید — از migration استفاده کنید.
+- ❌ `dist/` یا `dev-dist/` را commit نکنید.

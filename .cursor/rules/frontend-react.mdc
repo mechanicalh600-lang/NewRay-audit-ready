@@ -1,0 +1,84 @@
+---
+description: قوانین فرانت‌اند NewRay — React, کامپوننت‌ها، state management, RTL
+globs:
+  - "components/**/*.{tsx,ts}"
+  - "pages/**/*.{tsx,ts}"
+  - "contexts/**/*.{tsx,ts}"
+  - "hooks/**/*.{ts,tsx}"
+  - "App.tsx"
+  - "index.tsx"
+---
+
+# فرانت‌اند NewRay
+
+## قراردادهای عمومی
+- **RTL:** تمام wrapper‌های اصلی `dir="rtl"` دارند. برای کامپوننت جدید، این را رعایت کنید.
+- **فارسی:** تمام متن‌های کاربر فارسی. کامنت‌ها فارسی یا انگلیسی (دلخواه، ولی یکدست در هر فایل).
+- **lazy loading:** صفحات در `App.tsx` با `React.lazy` بارگذاری می‌شوند — هر صفحه‌ای که اضافه می‌کنید همین الگو را داشته باشد.
+
+## state management
+- **AppContext** (`contexts/AppContext.tsx`): auth, dark mode, snow, splash, auto-logout. از `useApp()` استفاده کنید.
+- **UserContext:** اطلاعات کاربر.
+- **workflowStore.ts:** state کارتابل و پیام (با custom event).
+- **localStorage:** برای کش محلی (currentUser, sessionToken, ترجیحات).
+- **هرگز** state سراسری جدید با Context نسازید مگر واقعاً ضروری — از hooks محلی استفاده کنید.
+
+## مسیریابی (App.tsx)
+- HashRouter (نه BrowserRouter — برای LAN/Static مناسب‌تر).
+- guards: `RequireAuth`, `RequireAdmin`, `GuestOnly` از `routes/guards.tsx`.
+- مسیرهای پویا: `ReportRouteResolver`, `DynamicReportModuleRoutes`, `ProcessFormRoute`.
+- **مسیر جدید اضافه می‌کنید:** هم در `<Route>` و هم در `MENU_ITEMS` (constants.ts یا config/menuItemsCore.ts).
+
+## کامپوننت‌های مشترک (قبل از ساخت جدید، این‌ها را ببینید)
+- `components/Layout.tsx` — منو، سایدبار، هدر
+- `components/SmartTable.tsx` — جدول اصلی اپ (با pagination, sort, filter, column visibility)
+- `components/DynamicFormRenderer.tsx` — رندر فرم پویا
+- `components/DataPage.tsx` — صفحه لیست استاندارد
+- `components/ConfirmModal.tsx`, `components/FeedbackModal.tsx` — مودال‌ها
+- `components/ShamsiDatePicker.tsx`, `components/ClockTimePicker.tsx`, `components/IranianPlateInput.tsx`
+- `components/MasterDataSelect.tsx`, `components/LookupField.tsx` — فیلدهای lookup
+
+## قراردادهای کامپوننت
+- **prop typing:** همیشه `interface Props` یا `type Props` تعریف کنید.
+- **`'use client'` نیاز نیست** — این Next.js نیست. همه چیز client-side است.
+- **import alias:** `@/` برای ریشه، `@inspection/` برای features/inspection.
+- **آیکن‌ها:** `lucide-react` — `import { Loader2, Clock } from 'lucide-react'`.
+- **feedback کاربر:** از `utils/feedback.ts` — هرگز `alert()` یا `window.confirm()`.
+
+## فرم‌ها
+- فرم پویا با `DynamicFormRenderer` — اسکیما در `services/processFormDefinitions.ts` یا `services/reportDefinitions.ts`.
+- اعتبارسنجی: `utils/validateDynamicForm.ts`.
+- ذخیره: از `services/entityFormRuntime.ts` یا `services/dynamicReports.ts`.
+
+## جداول
+- همیشه از `SmartTable` استفاده کنید — نه HTML table دستی.
+- column visibility: `utils/columnVisibility.ts` + `services/userColumnPreferences.ts`.
+- column order: `utils/columnOrder.ts`.
+- server-side pagination: `hooks/useServerTable.ts`.
+
+## دسترسی‌پذیری (a11y)
+- دکمه‌های آیکن‌محور باید `aria-label` داشته باشند.
+- مودال‌ها focus trap داشته باشند.
+- `:focus-visible` سراسری فعال است.
+- `prefers-reduced-motion` رعایت شده.
+
+## تم و dark mode
+- تم رنگی پویا با `utils/colorTheme.ts` + `config/colorThemes.ts`.
+- dark mode با `class="dark"` روی `<html>`.
+- هرگز رنگ هاردکد نکنید — از CSS variables (`bg-primary`, `text-primary-foreground`) استفاده کنید.
+- **ممنوع:** رنگ indigo/blue مگر با تأیید کاربر.
+
+## useEffect Best Practices
+- همیشه dependency array را کامل بنویسید.
+- برای polling، `setInterval` را در cleanup پاک کنید.
+- در `useEffect` که fetch می‌کند، flag `isMounted` استفاده کنید تا race condition جلوگیری شود.
+- برای tab visibility: `document.visibilityState` چک کنید.
+
+## مودال‌ها
+- از `ConfirmModal` یا `FeedbackModal` استفاده کنید.
+- در `App.tsx` مودال auto-logout با state محلی مدیریت می‌شود.
+- برای مودال جدید، الگوی موجود را کپی کنید.
+
+## PWA
+- `vite-plugin-pwa` فعال. SW با NetworkOnly برای API (داده cache نمی‌شود).
+- اگر فایل استاتیک جدید اضافه کردید، آن را به `includeAssets` در `vite.config.ts` اضافه کنید.

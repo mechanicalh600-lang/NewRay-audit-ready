@@ -1,0 +1,442 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* فونت محلی — بدون وابستگی به اینترنت (شبکه داخلی کارخانه) */
+@font-face {
+  font-family: 'Vazirmatn';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/Vazirmatn-wght.woff2') format('woff2');
+}
+
+body {
+  font-family: 'Vazirmatn', 'Vazir', 'Tahoma', 'Arial', sans-serif;
+  direction: rtl;
+  overscroll-behavior-y: none;
+}
+
+/* تم رنگی — پیش‌فرض سازمانی */
+:root {
+  --color-primary-rgb: 128 0 32;
+  --color-primary-hover-rgb: 153 27 27;
+  --color-primary-accent-rgb: 251 113 133;
+  --color-primary-mid-rgb: 190 24 72;
+  --theme-header-l1-rgb: 255 220 228;
+  --theme-header-l2-rgb: 255 200 210;
+  --theme-header-l3-rgb: 255 180 195;
+  --theme-header-d1-rgb: 80 20 35;
+  --theme-header-d2-rgb: 65 15 28;
+  --theme-header-d3-rgb: 45 35 90;
+  --theme-pattern-header: none;
+  --theme-pattern-accent: none;
+  --theme-pattern-soft: none;
+}
+
+/* دکمه‌های primary — hover یکپارچه با تم */
+.hover-primary-dark:hover {
+  background-color: rgb(var(--color-primary-hover-rgb)) !important;
+}
+
+.theme-gradient-br {
+  background-image:
+    var(--theme-pattern-accent),
+    radial-gradient(circle at 88% 12%, rgb(255 255 255 / 0.15) 0, transparent 32%),
+    linear-gradient(
+      135deg,
+      rgb(var(--color-primary-rgb)),
+      rgb(var(--color-primary-mid-rgb)),
+      rgb(var(--color-primary-hover-rgb)),
+      rgb(var(--color-primary-accent-rgb) / 0.85)
+    );
+  background-size: 240px 180px, cover, cover;
+  background-position: center, center, center;
+  background-blend-mode: soft-light, normal, normal;
+}
+
+.theme-gradient-header {
+  background-image:
+    var(--theme-pattern-accent),
+    radial-gradient(circle at 20% 30%, rgb(255 255 255 / 0.12) 0, transparent 35%),
+    linear-gradient(
+      135deg,
+      rgb(var(--color-primary-rgb)),
+      rgb(var(--color-primary-mid-rgb)),
+      rgb(var(--color-primary-accent-rgb) / 0.8)
+    );
+  background-size: 200px 140px, cover, cover;
+  background-blend-mode: soft-light, normal, normal;
+}
+
+.theme-geometric-soft {
+  background-image:
+    var(--theme-pattern-soft),
+    radial-gradient(circle at 92% 8%, rgb(var(--color-primary-accent-rgb) / 0.1) 0, transparent 45%);
+  background-size: 180px 130px, cover;
+  background-position: center, center;
+  background-blend-mode: soft-light, normal;
+}
+
+.theme-focus-ring:focus {
+  --tw-ring-color: rgb(var(--color-primary-rgb) / 0.5);
+}
+
+/* سازگاری با hover قدیمی red-800 روی دکمه‌های primary */
+.bg-primary.hover\:bg-red-800:hover {
+  background-color: rgb(var(--color-primary-hover-rgb)) !important;
+}
+
+/* گزارش شیفت، گزارش آزمایشگاه، گزارش جامع تولید — فونت یکسان */
+.report-form {
+  font-family: 'Vazirmatn', 'Vazir', 'Tahoma', 'Arial', sans-serif;
+}
+
+/* فیلدها و پنل‌های فرم گزارش در تم تاریک — CSS خام (بدون @apply برای جلوگیری از circular dependency) */
+.dark .report-form input:not([type='checkbox']):not([type='radio']),
+.dark .report-form select,
+.dark .report-form textarea {
+  background-color: rgb(55 65 81);
+  border-color: rgb(75 85 99);
+  color: rgb(243 244 246);
+}
+
+.dark .report-form input::placeholder,
+.dark .report-form textarea::placeholder {
+  color: rgb(107 114 128);
+}
+
+.dark .report-form select option {
+  background-color: rgb(31 41 55);
+  color: rgb(243 244 246);
+}
+
+.dark .report-form .bg-gray-50 {
+  background-color: rgb(55 65 81 / 0.5);
+  border-color: rgb(75 85 99 / 0.4);
+}
+
+.dark .report-form .bg-gray-100 {
+  background-color: rgb(75 85 99 / 0.6);
+  color: rgb(229 231 235);
+}
+
+.dark .report-form .bg-white {
+  background-color: rgb(31 41 55);
+  color: rgb(243 244 246);
+}
+
+.dark .report-form .text-gray-500 {
+  color: rgb(209 213 219);
+}
+
+.dark .report-form .text-gray-600 {
+  color: rgb(209 213 219);
+}
+
+.dark .report-form .border-gray-100 {
+  border-color: rgb(75 85 99 / 0.5);
+}
+
+.dark .report-form .border-gray-200 {
+  border-color: rgb(75 85 99);
+}
+
+.dark .report-form .border-gray-300 {
+  border-color: rgb(75 85 99);
+}
+
+.dark .report-form .hover\:bg-gray-100:hover {
+  background-color: rgb(75 85 99 / 0.7);
+}
+
+.dark .report-form .hover\:bg-gray-200:hover {
+  background-color: rgb(75 85 99);
+}
+
+.dark .report-form .bg-red-50 {
+  background-color: rgb(127 29 29 / 0.25);
+  border-color: rgb(153 27 27 / 0.6);
+}
+
+.dark .report-form .bg-blue-50 {
+  background-color: rgb(30 58 138 / 0.25);
+  color: rgb(191 219 254);
+}
+
+.dark .report-form .bg-red-50.border-red-200 {
+  border-color: rgb(153 27 27 / 0.5);
+}
+
+.dark .report-form .text-blue-800 {
+  color: rgb(191 219 254);
+}
+
+.dark .report-form .text-red-800 {
+  color: rgb(254 202 202);
+}
+
+.dark .report-form .bg-gray-300 {
+  background-color: rgb(55 65 81);
+  color: rgb(209 213 219);
+}
+
+/* اینپوت عددی در صفحه RTL: دکمه‌های کم/زیاد در سمت چپ فیلد، متن وسط‌چین */
+input.input-number-rtl-center[type="number"] {
+  direction: rtl !important; /* فلش‌ها در RTL در سمت چپ فیلد قرار می‌گیرند */
+  text-align: center !important;
+}
+input.input-number-rtl-center[type="number"]:focus,
+input.input-number-rtl-center[type="number"]:focus-visible,
+input.input-number-rtl-center[type="number"]:active {
+  text-align: center !important;
+}
+input.input-number-rtl-center[type="number"]::placeholder {
+  text-align: center !important;
+}
+
+/* گزارش آزمایشگاه — اینپوت عددی بدون فلش کم/زیاد */
+.lab-report-number[type="number"]::-webkit-inner-spin-button,
+.lab-report-number[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.lab-report-number[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ==========================================================================
+   لایهٔ موشن و میکرو-اینتراکشن مرکزی
+   انیمیشن‌های ظریف/سریع متناسب با نرم‌افزار صنعتی پرکاربرد (CMMS).
+   این بخش کلاس‌هایی را که در سراسر برنامه استفاده شده‌اند فعال می‌کند.
+   ========================================================================== */
+@layer utilities {
+  @keyframes nr-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes nr-fade-in-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes nr-slide-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes nr-slide-down {
+    from { opacity: 0; transform: translateY(-12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes nr-slide-in-right {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes nr-slide-in-left {
+    from { opacity: 0; transform: translateX(-18px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes nr-scale-in {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes nr-shake {
+    10%, 90% { transform: translateX(-1px); }
+    20%, 80% { transform: translateX(2px); }
+    30%, 50%, 70% { transform: translateX(-4px); }
+    40%, 60% { transform: translateX(4px); }
+  }
+  @keyframes nr-shimmer {
+    100% { transform: translateX(100%); }
+  }
+  @keyframes nr-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .animate-fadeIn { animation: nr-fade-in 0.35s ease-out both; }
+  .animate-fadeInUp { animation: nr-fade-in-up 0.4s ease-out both; }
+  .animate-slideUp { animation: nr-slide-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-slideDown { animation: nr-slide-down 0.3s ease-out both; }
+  .animate-slideInRight { animation: nr-slide-in-right 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-slideInLeft { animation: nr-slide-in-left 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-scaleIn { animation: nr-scale-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-shake { animation: nr-shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+  .animate-float { animation: nr-float 4s ease-in-out infinite; }
+
+  /* ماژول بازرسی فنی (CheckList) */
+  @keyframes dot-morph {
+    0%, 100% { transform: scaleY(1); border-radius: 50%; }
+    50% { transform: scaleY(2.5); border-radius: 8px; }
+  }
+  .animate-dot-morph { animation: dot-morph 1.4s infinite ease-in-out; }
+
+  @keyframes fade-in-up {
+    0% { opacity: 0; transform: translateY(10px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in-up { animation: fade-in-up 0.3s ease-out forwards; }
+
+  @keyframes police-strobe {
+    0%, 100% { background-color: #38bdf8; box-shadow: 0 0 6px #38bdf8; }
+    33% { background-color: #ffffff; box-shadow: 0 0 8px #ffffff; }
+    66% { background-color: #ef4444; box-shadow: 0 0 6px #ef4444; }
+  }
+  .animate-police-strobe { animation: police-strobe 0.6s step-end infinite; }
+
+  /* تأخیرهای آبشاری برای ورود تدریجی عناصر */
+  .delay-75 { animation-delay: 75ms; }
+  .delay-100 { animation-delay: 100ms; }
+  .delay-150 { animation-delay: 150ms; }
+  .delay-200 { animation-delay: 200ms; }
+  .delay-300 { animation-delay: 300ms; }
+  .delay-500 { animation-delay: 500ms; }
+
+  /* بلند شدن ملایم کارت/دکمه هنگام hover */
+  .hover-lift {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px -10px rgb(var(--color-primary-rgb) / 0.28);
+  }
+
+  /* پرس فشاری ظریف برای دکمه‌ها */
+  .press-effect {
+    transition: transform 0.12s ease;
+  }
+  .press-effect:active {
+    transform: scale(0.97);
+  }
+
+  /* سطح کارت استاندارد و یکدست در کل برنامه */
+  .card-surface {
+    background-color: rgb(255 255 255);
+    border: 1px solid rgb(0 0 0 / 0.06);
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -16px rgb(0 0 0 / 0.18);
+    transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+  }
+  .dark .card-surface {
+    background-color: rgb(31 41 55);
+    border-color: rgb(255 255 255 / 0.07);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -16px rgb(0 0 0 / 0.6);
+  }
+
+  /* اسکلت بارگذاری با درخشش متحرک */
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: rgb(0 0 0 / 0.06);
+  }
+  .dark .skeleton {
+    background-color: rgb(255 255 255 / 0.07);
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    animation: nr-shimmer 1.5s infinite;
+  }
+  .dark .skeleton::after {
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.08), transparent);
+  }
+}
+
+/* اسکرول‌بار ظریف و مدرن (جایی که no-scrollbar اعمال نشده) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--color-primary-rgb) / 0.35) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgb(var(--color-primary-rgb) / 0.28);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--color-primary-rgb) / 0.5);
+}
+
+/* تمرکز کیبوردی واضح برای دسترس‌پذیری (بدون مزاحمت برای کلیک موس) */
+:focus-visible {
+  outline: 2px solid rgb(var(--color-primary-rgb) / 0.6);
+  outline-offset: 2px;
+}
+
+/* احترام به ترجیح کاهش حرکت کاربر — حذف همهٔ انیمیشن‌ها */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* هدر جدول گزارش‌ها — گرadiant + الگوی SVG اختصاصی هر تم */
+.reports-table-header {
+  border-bottom: 2px solid rgb(var(--color-primary-rgb) / 0.42) !important;
+  background-image:
+    var(--theme-pattern-header),
+    linear-gradient(
+      135deg,
+      rgb(var(--theme-header-l1-rgb) / 0.88) 0%,
+      rgb(var(--theme-header-l2-rgb) / 0.72) 28%,
+      rgb(var(--theme-header-l3-rgb) / 0.78) 50%,
+      rgb(var(--theme-header-l2-rgb) / 0.72) 72%,
+      rgb(var(--theme-header-l1-rgb) / 0.88) 100%
+    );
+  background-size: 320px 220px, cover;
+  background-position: center, center;
+  background-blend-mode: soft-light, normal;
+}
+.dark .reports-table-header {
+  border-bottom: 2px solid rgb(75 85 99 / 0.85) !important;
+  border-bottom-color: rgb(75 85 99 / 0.85) !important;
+  background-image:
+    var(--theme-pattern-header),
+    linear-gradient(
+      135deg,
+      rgb(var(--theme-header-d1-rgb) / 0.92) 0%,
+      rgb(var(--theme-header-d2-rgb) / 0.78) 28%,
+      rgb(var(--theme-header-d3-rgb) / 0.84) 50%,
+      rgb(var(--theme-header-d2-rgb) / 0.78) 72%,
+      rgb(var(--theme-header-d1-rgb) / 0.92) 100%
+    );
+  background-size: 320px 220px, cover;
+  background-position: center, center;
+  background-blend-mode: soft-light, normal;
+}
+
+/* خط‌کشی افقی/عمودی جدول لیست رکوردها در تم تیره */
+.dark .data-records-table tbody {
+  border-color: rgb(75 85 99);
+}
+.dark .data-records-table td,
+.dark .data-records-table th {
+  border-color: rgb(75 85 99 / 0.75);
+}
+.data-records-table .smart-table-select-col {
+  border: none;
+}

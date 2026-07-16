@@ -1,0 +1,85 @@
+# CI: typecheck + lint + build + unit tests؛ smoke با PostgreSQL روی main
+
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  typecheck-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm run build
+        env:
+          VITE_API_URL: http://127.0.0.1:3000
+          VITE_API_KEY: ci-placeholder-key
+
+  api-smoke:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: newray
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d newray"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Bootstrap database
+        env:
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: newray
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        run: npm run db:setup:production
+      - name: Start local API
+        env:
+          POSTGRES_HOST: 127.0.0.1
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: newray
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          LOCAL_API_KEY: ci-smoke-test-key-minimum-length
+          VITE_API_KEY: ci-smoke-test-key-minimum-length
+          LOCAL_API_JWT_SECRET: ci-jwt-secret-min-16-chars
+          LOCAL_API_REQUIRE_SESSION: 'true'
+        run: |
+          node scripts/local-api-server.mjs &
+          sleep 3
+      - name: Smoke test API
+        env:
+          LOCAL_API_URL: http://127.0.0.1:3000
+          LOCAL_API_KEY: ci-smoke-test-key-minimum-length
+          VITE_API_KEY: ci-smoke-test-key-minimum-length
+          LOCAL_API_JWT_SECRET: ci-jwt-secret-min-16-chars
+          LOCAL_API_REQUIRE_SESSION: 'true'
+          SMOKE_TEST_USERNAME: admin
+          SMOKE_TEST_PASSWORD: admin
+        run: npm run db:smoke

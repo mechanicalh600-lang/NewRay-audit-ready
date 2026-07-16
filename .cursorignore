@@ -1,0 +1,67 @@
+# =====================================================================
+# .cursorignore — جلوگیری از خواندن فایل‌های غیرضروری توسط Cursor
+# این فایل مهم‌ترین عامل کاهش مصرف توکن است!
+# وقتی Cursor این فایل‌ها را نادیده می‌گیرد، آن‌ها را در context قرار نمی‌دهد.
+# =====================================================================
+
+# Build outputs
+dist/
+dev-dist/
+liara/
+liara-build-temp/
+*.zip
+
+# Dependencies
+node_modules/
+local-api/
+
+# Storage & runtime data
+local-storage/
+scripts/logs/
+*.log
+
+# Cache
+.cache/
+.turbo/
+*.tsbuildinfo
+
+# Lock files (بزرگ و بی‌فایده برای context)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Generated/machine files
+dev-dist/**
+public/fonts/*.woff2
+public/pwa-*.png
+public/apple-touch-icon.png
+public/favicon-32.png
+
+# بزرگترین فایل‌های مرجع — فقط وقتی لازم شد با @ صریح اشاره کنید
+supabase/schema_full.sql
+supabase/migrations/*.sql
+package-lock.json
+
+# Environment (هرگز نباید در context باشند)
+.env
+.env.local
+.env.production
+.env.liara
+*.env.bak
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Test snapshots & coverage
+coverage/
+.nyc_output/
+
+# Static assets بزرگ
+*.woff
+*.woff2
+*.ttf
+*.eot

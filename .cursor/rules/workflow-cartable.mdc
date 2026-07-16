@@ -1,0 +1,57 @@
+---
+description: قوانین گردش‌کار، کارتابل و پیام‌رسانی — NewRay
+globs:
+  - "pages/workflow/**/*.{tsx,ts}"
+  - "components/workflow/**/*"
+  - "services/workflow*.ts"
+  - "services/cartable*.ts"
+  - "services/messaging.ts"
+  - "workflowStore.ts"
+  - "hooks/useUnreadPolling.ts"
+  - "hooks/useNoteReminders.ts"
+---
+
+# گردش‌کار و کارتابل — NewRay
+
+## ساختار
+- **workflowStore.ts:** state سراسری کارتابل و پیام با custom event.
+- **services/workflowEngine.ts:** موتور اجرای workflow.
+- **services/workflowDefinitions.ts:** تعریف workflow‌ها.
+- **services/cartableQueries.ts / cartableReads.ts:** query‌های کارتابل.
+- **services/messaging.ts:** پیام‌رسانی داخلی.
+- **pages/workflow/:** Inbox, Messages, Notes, ProcessDesign, ProcessFormDesign, WorkflowDesigner.
+
+## جداول کلیدی
+- `cartable_items` — آیتم‌های کارتابل (هر کاربر inbox خودش را می‌بیند).
+- `cartable_item_reads` — وضعیت خوانده‌شده (per-user، RLS دارد).
+- `messages` — پیام‌ها (USER/ALL/GROUP، فیلتر per-user در API).
+- `personal_notes` — یادداشت‌های شخصی (RLS per-user).
+- `workflow_definitions` — تعریف workflow.
+- `workflow_instances` — نمونه‌های در حال اجرا.
+
+## polling
+- `useUnreadPolling.ts` — polling پیام‌های خوانده‌نشده (هر ۳۰ ثانیه، در tab مخفی متوقف).
+- `useNoteReminders.ts` — polling reminder یادداشت‌ها (هر ۱۵ ثانیه، در tab مخفی متوقف).
+- **هرگز** polling جدید بدون cleanup `setInterval` نسازید.
+
+## پیام‌رسانی
+- سه نوع گیرنده: `USER` (مستقیم), `ALL` (broadcast), `GROUP` (نقش).
+- در API، فیلتر per-user به‌طور خودکار اعمال می‌شود — کاربر فقط پیام‌های خودش/broadcast/group را می‌بیند.
+- برای ارسال: `sendMessageToDb(sender, receiverIds, receiverType, subject, body, attachments)`.
+- برای mark read: `markMessageReadInDb(msg, userId)` — به `read_by` array اضافه می‌کند.
+
+## Workflow Designer
+- `pages/workflow/WorkflowDesigner.tsx` — طراحی بصری workflow.
+- `components/workflow/WorkflowFlowCanvas.tsx` — canvas گرافیکی.
+- `components/workflow/CartableItemListCard.tsx` / `CartableItemDetailPanel.tsx` — UI کارتابل.
+
+## Process Form
+- `pages/workflow/ProcessFormDesign.tsx` — طراحی فرم فرآیند.
+- `pages/workflow/ProcessDesign.tsx` — طراحی فرآیند.
+- `components/ProcessFormRoute.tsx` — resolver بین legacy و dynamic.
+- `components/ProcessEntityFormPage.tsx` — رندر فرم.
+
+## قراردادها
+- **tracking code:** از `services/trackingCodes.ts` — هر ماژول prefix خودش را دارد (PTW, HSE, SUG, MT, PR, MIS, FEX, SRV, CR-, PR-).
+- **read state:** همیشه در `cartable_item_reads` (نه در cartable_items — چندکاربره).
+- **reminder:** `personal_notes.reminder_date` + `reminder_time` + `reminder_dismissed`.

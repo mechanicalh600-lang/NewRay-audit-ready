@@ -1,0 +1,90 @@
+# ============================================================
+# NewRay-GLM_5.2 — .gitignore
+# ============================================================
+
+# ─── Dependencies ──────────────────────────────────────────
+node_modules/
+.pnp.*
+.yarn/
+
+# ─── Build outputs ─────────────────────────────────────────
+dist/
+dev-dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# ─── Runtime data & storage ────────────────────────────────
+local-storage/
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# ─── Environment files (هرگز commit نشوند) ────────────────
+.env
+.env.local
+.env.production
+.env.liara
+.env.*.local
+# اما example‌ها را نگه می‌داریم:
+!.env.example
+!.env.local.example
+!.env.production.example
+
+# ─── Cache ─────────────────────────────────────────────────
+.cache/
+.turbo/
+.eslintcache
+.rpt2_cache/
+.rts2_cache_*
+
+# ─── IDE & OS ──────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.cursor/        # Cursor IDE state (اما rules نگه داشته می‌شوند - ادامه را ببینید)
+!.cursor/rules/
+!.cursorignore
+!.cursorrules
+
+# ─── Test coverage ─────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ─── Bundle artefacts ──────────────────────────────────────
+liara/
+liara-build-temp/
+newray-liara.zip
+*.zip
+
+# ─── Local API binary (postgrest) ──────────────────────────
+local-api/
+
+# ─── Cursor cache (اما نه rules) ───────────────────────────
+.cursor/cache/
+.cursor/logs/
+
+# ─── Misc ──────────────────────────────────────────────────
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+.grunt/
+bower_components/
+jspm_packages/
+typings/
+.node_repl_history
+.tern-port
+.vscode-test/
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*

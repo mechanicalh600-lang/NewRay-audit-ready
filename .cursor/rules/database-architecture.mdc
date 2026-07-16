@@ -1,0 +1,120 @@
+---
+description: معماری اتصال دیتابیس NewRay — نحوه صحیح ارتباط فرانت/بک/دیتابیس. برای جلوگیری از سوءتفاهم درباره Supabase.
+globs:
+  - "apiClient.ts"
+  - "lib/rayApi/**"
+  - "supabaseClient.ts"
+  - "scripts/local-api-server.mjs"
+  - "scripts/lib/db-session.mjs"
+  - "services/**"
+  - ".env*"
+---
+
+# معماری اتصال دیتابیس NewRay
+
+> ⚠️ این rule برای جلوگیری از یک سوءتفاهم رایج نوشته شده.
+> ابزارهای AI ممکن است ببینند `VITE_SUPABASE_URL` و فکر کنند پروژه از Supabase Cloud استفاده می‌کند. **این اشتباه است.**
+
+## معماری واقعی
+
+```
+فرانت‌اند (مرورگر)
+    ↓ HTTP (fetch)
+    apiClient.ts → RayApiClient (lib/rayApi/client.ts)
+    ↓ PostgREST-like syntax: api.from(table).select().eq().order()
+    Vite proxy (:5173 → :3000)
+    ↓
+بک‌اند (Node.js) — scripts/local-api-server.mjs
+    ↓ import pg from 'pg'
+    PostgreSQL محلی (127.0.0.1:5432/newray)
+```
+
+## نکات بحرانی
+
+### ۱) فرانت‌اند مستقیم به PostgreSQL وصل نمی‌شود
+- مرورگر نمی‌تواند به PostgreSQL وصل شود (امنیت + فیزیکی امکان‌پذیر نیست).
+- فرانت‌اند از طریق HTTP با بک‌اند صحبت می‌کند.
+- **هرگز** `pg` یا `Pool` در کد فرانت import نکنید.
+
+### ۲) `VITE_SUPABASE_URL` و `VITE_SUPABASE_ANON_KEY` فقط نام legacy هستند
+- این متغیرها به PostgreSQL محلی اشاره می‌کنند (از طریق Vite proxy).
+- **هرگز** این نام‌ها را تغییر ندهید یا حذف نکنید — کد قدیمی به آنها ارجاع دارد.
+- مقادیر آنها در `.env.local` به `http://127.0.0.1:5173` و `local-dev-anon-key-...` تنظیم می‌شود.
+
+### ۳) `api.from(table).select()` شبیه Supabase است اما Supabase نیست
+- `RayApiClient` (در `lib/rayApi/client.ts`) یک پیاده‌سازی سفارشی از سینتکس PostgREST است.
+- این با `local-api-server.mjs` (بک‌اند Node.js) صحبت می‌کند.
+- بک‌اند آن را به SQL parameterized تبدیل و به PostgreSQL می‌زند.
+- **هرگز** این سینتکس را به SQL مستقیم تبدیل نکنید.
+
+### ۴) `supabaseClient.ts` فقط یک alias deprecated است
+```typescript
+// supabaseClient.ts — فقط برای سازگاری کد قدیمی
+/** @deprecated — از apiClient استفاده کنید */
+export { api, ... } from './apiClient';
+```
+- **هرگز** آن را به کلاینت واقعی Supabase تغییر ندهید.
+- فقط یک re-export از `apiClient.ts` است.
+
+### ۵) `@supabase/supabase-js` در package.json نیست
+- پروژه هرگز از Supabase Cloud استفاده نکرده (بعد از مهاجرت به محلی).
+- اگر کسی پیشنهاد افزودن آن را داد، **رد کنید**.
+
+## متغیرهای محیطی صحیح
+
+### `.env.local`
+```env
+# PostgreSQL محلی
+POSTGRES_PASSWORD=<پسورد>
+POSTGRES_DB=newray
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5432
+API_POSTGRES_USER=postgres
+API_POSTGRES_PASSWORD=<پسورد>
+
+# API
+LOCAL_API_KEY=local-dev-anon-key-...
+LOCAL_API_JWT_SECRET=<حداقل ۱۶ کاراکتر>
+LOCAL_API_REQUIRE_SESSION=true
+
+# فرانت‌اند (Vite proxy می‌زند به بک‌اند)
+VITE_API_URL=http://127.0.0.1:5173
+VITE_API_KEY=local-dev-anon-key-...
+VITE_SUPABASE_URL=http://127.0.0.1:5173
+VITE_SUPABASE_ANON_KEY=local-dev-anon-key-...
+```
+
+### متغیرهای ممنوعه (پشتیبانی نمی‌شوند)
+- ❌ `DATABASE_URL` — پروژه از متغیرهای جداگانه استفاده می‌کند.
+- ❌ `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` — پروژه از `POSTGRES_*` استفاده می‌کند.
+- ❌ `SUPABASE_URL` (بدون VITE_) — فقط نسخه‌های `VITE_` پشتیبانی می‌شوند.
+
+## دستورات
+
+```bash
+npm run dev:stack      # API :3000 + Vite :5173
+npm run db:setup       # اسکیمای کامل
+npm run db:migrate     # migrations
+npm run db:seed-admin  # ساخت admin/admin
+npm run db:reset-admin # بازنشانی admin
+```
+
+## اگر کسی پیشنهاد تغییر کلاینت داد
+
+### سناریو: "lib/postgresClient.ts بسازید با Pool"
+**رد کنید.** توضیح:
+- فرانت‌اند نمی‌تواند مستقیم به PostgreSQL وصل شود.
+- بک‌اند از قبل `pg.Pool` دارد در `scripts/local-api-server.mjs`.
+- فقط کافی است `.env.local` را تنظیم کنید.
+
+### سناریو: "سرویس‌ها را با SQL مستقیم بازنویسی کنید"
+**رد کنید.** توضیح:
+- `api.from(table).select()` از طریق HTTP به بک‌اند می‌رود.
+- این لایه‌بندی برای امنیت و نگهداری ضروری است.
+- بازنویسی مستقیم SQL در فرانت = فاجعه امنیتی.
+
+### سناریو: "اعتبارسنجی UUID اضافه کنید"
+**قبلاً انجام شده.** تابع `validateFilterValues` در `local-api-server.mjs` این کار را می‌کند.
+
+## مرجع
+- `@docs/DATABASE_LOCAL_SETUP.md` — راهنمای کامل تنظیم PostgreSQL محلی.

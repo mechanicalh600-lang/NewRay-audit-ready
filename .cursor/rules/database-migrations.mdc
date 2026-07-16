@@ -1,0 +1,124 @@
+---
+description: قوانین دیتابیس، migration و SQL برای NewRay
+globs:
+  - "supabase/**/*.sql"
+  - "dbSchema.ts"
+  - "scripts/**/*migration*.mjs"
+---
+
+# دیتابیس و Migration — NewRay
+
+## ساختار
+```
+supabase/
+├── schema_full.sql            # اسکیمای مرجع (خروجی pg_dump — دستی ویرایش نکنید)
+├── migrations/                # migrationهای incremental (ترتیب الفبایی)
+│   ├── supabase_migration_*.sql
+│   └── supabase_migration_zz_security_hardening_final.sql  # آخرین
+└── README.md
+scripts/
+├── apply-all-migrations.mjs   # اجرای همه migrationها (ترتیب الفبایی)
+├── setup-fresh-db.mjs         # schema_full + migrations
+└── db-debug.mjs               # دیباگ
+```
+
+## قراردادهای migration
+
+### ۱) نام‌گذاری
+- الگو: `supabase_migration_<topic>.sql`
+- برای اجرای آخر: `supabase_migration_zz_*.sql`
+- برای اصلاح: `supabase_fix_<topic>.sql`
+
+### ۲) Idempotency (بحرانی)
+همیشه migration طوری بنویسید که بتواند چندبار اجرا شود:
+```sql
+-- ✅ درست
+CREATE TABLE IF NOT EXISTS public.foo (...);
+ALTER TABLE public.bar ADD COLUMN IF NOT EXISTS baz text;
+DROP POLICY IF EXISTS old_policy ON public.foo;
+CREATE POLICY new_policy ON public.foo ...;
+
+-- ❌ ممنوع
+CREATE TABLE public.foo (...);  -- خطا اگر وجود داشته باشد
+```
+
+### ۳) ترتیب اجرا
+- `apply-all-migrations.mjs` فایل‌ها را به ترتیب الفبایی اجرا می‌کند.
+- `SKIP` set در `apply-all-migrations.mjs` migrationهای skip‌شده را نگه می‌دارد.
+- migration جدید را با نام مناسب اضافه کنید تا در ترتیب درست اجرا شود.
+
+### ۴) RLS (Row-Level Security)
+برای جدول حساس جدید:
+```sql
+-- ۱) فعال‌سازی RLS + FORCE (FORCE برای table ownerها هم اعمال می‌کند)
+ALTER TABLE public.my_table ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.my_table FORCE ROW LEVEL SECURITY;
+
+-- ۲) policy برای newray_app (نقش API)
+CREATE POLICY my_table_owner_read ON public.my_table
+  FOR SELECT TO newray_app
+  USING (user_id::text = current_setting('app.user_id', true)
+         OR public.app_current_user_is_admin());
+
+CREATE POLICY my_table_owner_insert ON public.my_table
+  FOR INSERT TO newray_app
+  WITH CHECK (user_id::text = current_setting('app.user_id', true)
+              OR public.app_current_user_is_admin());
+
+-- برای UPDATE و DELETE هم USING و WITH CHECK
+```
+
+### ۵) audit trigger
+اگر جدول جدید باید audit شود:
+```sql
+-- trigger از قبل روی این جداول فعال است (در sql_data_change_audit.sql):
+-- user_groups, personnel, org_chart, app_users, locations, equipment_*, ...
+-- برای افزودن جدول جدید، آن را به آرایه در sql_data_change_audit.sql اضافه کنید
+-- یا trigger دستی:
+CREATE TRIGGER trg_audit_my_table
+  AFTER INSERT OR UPDATE OR DELETE ON public.my_table
+  FOR EACH ROW EXECUTE FUNCTION public.audit_data_change();
+```
+- `changed_by` به‌طور خودکار از `current_setting('app.user_id', true)` خوانده می‌شود.
+
+### ۶) FK و ON DELETE
+- برای FK به `app_users`: همیشه `ON DELETE SET NULL` (نه CASCADE — داده‌های تاریخی حفظ شوند).
+- برای FK به جداول lookup: `ON DELETE RESTRICT` (جلوگیری از حذف وابسته).
+- برای FK به جدول والد که فرزندانش همیشه با آن حذف می‌شوند: `ON DELETE CASCADE`.
+
+### ۷) نوع داده
+- **PK:** `uuid DEFAULT gen_random_uuid() PRIMARY KEY`
+- **timestamp:** `timestamptz DEFAULT now()` (نه `text` — بعضی جداول قدیمی text دارند، تدریجی migrate).
+- **date:** `date` (نه `text`).
+- **JSON:** `jsonb` (نه `json`).
+- **boolean:** `boolean DEFAULT false`.
+- **user reference:** `uuid` (با FK به app_users).
+
+### ۸) Index
+- روی هر ستون FK یک index بزنید.
+- روی ستون‌های filter پراستفاده (مثل `user_id`, `created_at`, `module`) index بزنید.
+- نام‌گذاری: `idx_<table>_<column>` یا `ix_<table>_<column>` (ساختار موجود را دنبال کنید).
+
+## نقش‌ها
+- `postgres` — superuser (فقط dev/debug).
+- `newray_app` — least-privilege برای API. با `setup-newray-app-role.mjs` ساخته می‌شود.
+- هرگز با `postgres` به API وصل نشوید در production.
+
+## ابزارهای دیباگ
+```bash
+npm run db:ping                          # اتصال
+npm run db:tables                        # جداول + تعداد ردیف
+npm run db:describe equipment            # ستون‌ها
+npm run db:sample equipment 5            # نمونه داده
+node scripts/db-debug.mjs rls personal_notes  # سیاست RLS
+node scripts/db-debug.mjs as-user <uuid> ADMIN "SELECT * FROM personal_notes"  # تست RLS
+npm run db:audit                         # بررسی اسکیما
+npm run db:fk-audit                      # بررسی FK
+```
+
+## قبل از commit migration
+- [ ] idempotent است (با `IF NOT EXISTS`).
+- [ ] روی دیتابیس تست اجرا شده.
+- [ ] RLS برای جدول‌های حساس فعال.
+- [ ] index روی FK و ستون‌های filter.
+- [ ] audit trigger اگر لازم.

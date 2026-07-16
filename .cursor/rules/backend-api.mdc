@@ -1,0 +1,93 @@
+---
+description: قوانین توسعه بک‌اند و API محلی NewRay — فقط برای فایل‌های scripts/ و lib/
+globs:
+  - "scripts/**/*.{mjs,js}"
+  - "lib/**/*.{ts,js}"
+  - "apiClient.ts"
+---
+
+# بک‌اند و API محلی NewRay
+
+## معماری API
+- **سرور:** `scripts/local-api-server.mjs` (~1100 خط) — PostgREST-like HTTP server.
+- **پورت:** 3000 (پیش‌فرض). Vite در 5173 و proxy می‌زند.
+- **دسترسی به DB:** `pg.Pool` با نقش `newray_app` (least-privilege) یا `postgres` (dev).
+- **بدون وابستگی خارجی** به‌جز `pg`, `bcryptjs`.
+
+## ساختار فایل‌ها
+```
+scripts/
+├── local-api-server.mjs      # سرور اصلی
+├── lib/
+│   ├── password-auth.mjs      # bcrypt + password policy
+│   ├── session-token.mjs      # JWT HS256 (با mustChangePassword)
+│   ├── session-revoke.mjs     # in-memory revoke list
+│   ├── db-session.mjs         # SET LOCAL app.user_id برای RLS
+│   ├── sql-ident.mjs          # quoteId, assertSafeIdent
+│   ├── allowed-tables.mjs     # allowlist جداول
+│   ├── rate-limit-store.mjs   # rate limit
+│   ├── admin-role.mjs         # isAdminRole
+│   └── bootstrap-admin.mjs    # admin/admin پیش‌فرض
+├── seed-admin.mjs             # ساخت/بازنشانی admin
+├── apply-all-migrations.mjs   # اجرای migrationها
+└── db-debug.mjs               # دیباگ
+```
+
+## قراردادهای امنیتی (بحرانی)
+
+### ۱) SQL — همیشه پارامتری
+```javascript
+// ✅ درست
+const { rows } = await pool.query('SELECT * FROM app_users WHERE id = $1', [userId]);
+
+// ❌ ممنوع — SQL injection
+const { rows } = await pool.query(`SELECT * FROM app_users WHERE id = '${userId}'`);
+```
+
+### ۲) شناسه‌ها — از quoteId استفاده کنید
+```javascript
+import { quoteId, assertSafeIdent } from './lib/sql-ident.mjs';
+
+// برای نام جدول/ستون (dynamic):
+const sql = `SELECT ${quoteId(col)} FROM ${quoteId(table)}`;
+assertSafeIdent(col, 'column name'); // قبل از استفاده اعتبارسنجی
+```
+
+### ۳) نشست و RLS
+- برای query‌های کاربر، همیشه `queryWithSession(pool, session, sql, params)` استفاده کنید — این تابع `SET LOCAL app.user_id` را در transaction تنظیم می‌کند.
+- هرگز `pool.query` مستقیم برای داده‌های کاربر استفاده نکنید (RLS اعمال نمی‌شود).
+
+### ۴) Allowlist جداول
+- فقط جداول در `ALLOWED_TABLES` قابل دسترسی‌اند. جدول جدید → `scripts/lib/allowed-tables.mjs` را به‌روز کنید.
+
+### ۵) per-user scope
+- جداول `personal_notes`, `user_column_preferences`, `announcement_acknowledgments`, `cartable_item_reads`, `messages` در لایه API فیلتر می‌شوند.
+- اگر جدول per-user جدید اضافه کردید، آن را به `PER_USER_TABLES` در `local-api-server.mjs` اضافه کنید.
+
+### ۶) احراز هویت
+- نشست با `signSession()` صادر می‌شود — فلگ `mustChangePassword` برای رمز پیش‌فرض.
+- توکن‌ها در `session-revoke.mjs` قابل لغو (logout، تغییر رمز).
+- هرگز پسورد plain-text ذخیره نکنید — `hashPassword()`.
+
+## endpointها
+- `POST /auth/v1/login` — ورود
+- `POST /auth/v1/change-password` — تغییر رمز (توکن جدید برمی‌گرداند)
+- `POST /auth/v1/logout` — لغو نشست
+- `GET /auth/v1/me` — کاربر فعلی
+- `PATCH /auth/v1/preferences` — ترجیحات
+- `GET/POST/PATCH/DELETE /rest/v1/{table}` — CRUD
+- `POST /rest/v1/rpc/{name}` — RPC
+- `POST /storage/v1/object/{bucket}/{path}` — upload
+- `GET /storage/v1/object/public/{bucket}/{path}` — download
+
+## اضافه‌کردن RPC جدید
+1. تابع SQL را در migration بسازید با `SECURITY DEFINER` و `SET search_path = public`.
+2. نام را به `ALLOWED_RPC` در `local-api-server.mjs` اضافه کنید.
+3. اگر admin-only است، به `ADMIN_ONLY_RPC` اضافه کنید.
+4. `GRANT EXECUTE ON FUNCTION ... TO newray_app;` را فراموش نکنید.
+
+## عیب‌یابی
+- **خطای 500:** در لاگ سرور، `requestId` را جستجو کنید.
+- **401 نشست:** توکن منقضی یا لغوشده — دوباره login.
+- **403 table:** جدول در allowlist نیست.
+- **RLS:** با `node scripts/db-debug.mjs rls [table]` سیاست‌ها را ببینید.

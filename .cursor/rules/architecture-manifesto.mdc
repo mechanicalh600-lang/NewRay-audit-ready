@@ -1,0 +1,93 @@
+---
+description: مانیفست معماری Enterprise — هر تغییر باید با این اصول سازگار باشد. همیشه فعال.
+globs:
+  - "**/*.{ts,tsx,js,mjs,sql}"
+---
+
+# مانیفست معماری NewRay — Enterprise Platform
+
+> ⚠️ این rule **بحرانی** است. قبل از هر تغییری، آن را کامل بخوانید.
+> مرجع کامل: `@docs/ARCHITECTURE_MANIFESTO.md`
+
+## اصول غیرقابل مذاکره
+
+### ۱) معماری بر سرعت توسعه ترجیح داده می‌شود
+- راه‌حل سریع با بدهی فنی = رد
+- refactor بنیادی لازم است → پیشنهاد بده، سپس اجرا کن
+
+### ۲) هیچ قابلیت جدیدی نباید Coupling را افزایش دهد
+- ماژول‌ها مستقل
+- ارتباط از طریق interface‌های مشخص
+
+### ۳) Metadata-Driven اولویت اول
+- فرم‌ها، گزارش‌ها، گردش کارها، قوانین — همه از Metadata
+- هیچ فرم ثابت (hardcoded) ساخته نشود
+
+### ۴) Versioning + Snapshot
+- هر تعریف (form, workflow, report) دارای Version است
+- تغییر تعریف داده‌های قدیمی را خراب نمی‌کند
+- Snapshot در زمان ثبت ذخیره می‌شود
+
+### ۵) هر تغییر با ۱۰ معیار ارزیابی شود
+1. مسئله چیست؟
+2. چرا این راهکار؟
+3. مزایا
+4. معایب
+5. تأثیر بر سایر ماژول‌ها
+6. ریسک تغییر
+7. نیاز به Migration
+8. نیاز به Refactor
+9. تأثیر بر Performance
+10. تأثیر بر امنیت
+
+## الگوهای اجباری
+
+### فرانت‌اند
+- **Container/Presentational**: logic در Container، UI در Presentational
+- **Custom Hooks**: منطق تجاری در hooks
+- **React.memo**: روی کامپوننت‌های سنگین
+- **useCallback/useMemo**: روی توابع پاس‌داده‌شده
+- **Repository Pattern**: سرویس‌ها از طریق interface
+
+### بک‌اند
+- **Single Responsibility**: هر فایل یک مسئولیت
+- **Parameterized SQL**: همیشه $1, $2
+- **Allowlist**: جداول و RPC‌های مجاز
+- **Error Handling**: پیام فارسی، نه نشت schema
+
+### دیتابیس
+- **FK**: همه ارتباطات با FK + ON DELETE
+- **Index**: btree + GIN + partial
+- **Audit**: trigger روی جداول حساس
+- **Migration**: idempotent + tracking
+
+## الگوهای ممنوعه
+- ❌ `eval()`, `new Function()`, `dangerouslySetInnerHTML`
+- ❌ `alert()`, `window.confirm()` (از Toast/Modal استفاده کنید)
+- ❌ `any` بدون دلیل مستند
+- ❌ God files > ۳۰۰ خط
+- ❌ SQL با string concatenation
+- ❌ فرم ثابت (hardcoded) به‌جای dynamic
+- ❌ کد تکراری (DRY)
+- ❌ تغییر بدون ارزیابی ۱۰ معیار
+
+## موتورهای پلتفرم
+1. **Dynamic Form Engine** — Metadata → Renderer → Validator → Saver (with snapshot)
+2. **Workflow Engine** — Definition → Engine → Cartable → History
+3. **Report Engine** — Definition → Runtime → Template → Export
+4. **Rule Engine** (آینده) — Trigger → Condition → Action
+5. **Notification Engine** (آینده) — Event → Channel → Template → Recipient
+
+## اهداف عملکرد
+- ۵۰٬۰۰۰+ تجهیز
+- میلیون‌ها رکورد
+- صدها کاربر همزمان
+- جستجوی سریع (< 200ms)
+
+## نگاه CMMS
+هر Feature باید **ارزش عملیاتی** ایجاد کند.
+اگر قابلیتی فقط باعث پیچیده‌تر شدن شود و ارزش واقعی نداشته باشد، پیشنهاد نشود.
+
+## اصل نهایی
+> بزرگ‌ترین ریسک، باگ نیست — **از دست رفتن انسجام معماری است.**
+> هر تغییر باید با معماری کل سیستم سازگار باشد.

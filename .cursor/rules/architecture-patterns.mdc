@@ -1,0 +1,148 @@
+---
+description: الگوهای معماری و کیفیت کد برای Cursor — الگوهای توصیه‌شده و ممنوعه
+globs:
+  - "**/*.{ts,tsx}"
+---
+
+# الگوهای معماری و کیفیت کد — NewRay
+
+> این rule الگوهای معماری توصیه‌شده و ممنوعه را برای توسعه NewRay تعریف می‌کند.
+
+## الگوهای توصیه‌شده
+
+### ۱) Repository Pattern (برای services جدید)
+اگر سرویس جدیدی می‌سازید، آن را با لایه انتزاعی پیاده کنید تا تغییر backend آسان باشد:
+```typescript
+// ✅ درست — Repository pattern
+export interface EquipmentRepository {
+  findById(id: string): Promise<Equipment | null>;
+  findAll(filters: Filter[]): Promise<Equipment[]>;
+  create(data: Omit<Equipment, 'id'>): Promise<Equipment>;
+  update(id: string, patch: Partial<Equipment>): Promise<Equipment>;
+  delete(id: string): Promise<void>;
+}
+
+export class SupabaseEquipmentRepository implements EquipmentRepository {
+  // پیاده‌سازی با api.from('equipment')
+}
+```
+
+### ۲) Container/Presentational (برای کامپوننت‌های بزرگ)
+کامپوننت‌های بزرگ را به دو لایه تقسیم کنید:
+- **Container:** منطق داده و state
+- **Presentational:** فقط UI با props
+
+### ۳) Custom Hooks (برای استخراج منطق)
+منطق تجاری را به hooks مستقل ببرید:
+```typescript
+// ✅ به‌جای منطق در کامپوننت
+function useWorkOrderForm(workOrderId?: string) {
+  const [data, setData] = useState<WorkOrder | null>(null);
+  const [loading, setLoading] = useState(true);
+  // ...
+  return { data, loading, save, validate };
+}
+```
+
+### ۴) React.memo (برای کامپوننت‌های سنگین)
+```typescript
+// ✅ برای کامپوننت‌هایی که با props پیچیده رندر می‌شوند
+const FieldInput = React.memo(function FieldInput({ field, value, onChange }: Props) {
+  // ...
+}, (prev, next) => prev.value === next.value && prev.field.id === next.field.id);
+```
+
+### ۵) useCallback (برای توابع پاس‌داده‌شده)
+```typescript
+// ✅ توابعی که به child پاس داده می‌شوند
+const handleChange = useCallback((value: string) => {
+  // ...
+}, [dependency]);
+```
+
+### ۶) TypeScript Utility Types
+به‌جای `any` از Utility Types استفاده کنید:
+```typescript
+// ✅ به‌جای any
+type WorkOrderUpdate = Partial<Pick<WorkOrder, 'title' | 'description' | 'status'>>;
+type WorkOrderSummary = Omit<WorkOrder, 'details' | 'history'>;
+```
+
+### ۷) Generic Components (برای جلوگیری از تکرار)
+```typescript
+// ✅ کامپوننت جنریک جدول
+interface DataTableProps<T> {
+  rows: T[];
+  columns: Column<T>[];
+  onRowClick?: (row: T) => void;
+}
+function DataTable<T extends { id: string }>(props: DataTableProps<T>) {
+  // ...
+}
+```
+
+## الگوهای ممنوعه
+
+### ۱) God Components
+❌ کامپوننت‌های > ۵۰۰ خط با چندین مسئولیت.
+✅ بشکنید به کامپوننت‌های کوچک‌تر.
+
+### ۲) مستقیم fetch در کامپوننت
+❌ `fetch('/api/...')` در کامپوننت.
+✅ از `api` (apiClient.ts) یا service استفاده کنید.
+
+### ۳) state در کامپوننت به‌جای hook
+❌ منطق تجاری پیچیده در useState.
+✅ استخراج به custom hook.
+
+### ۴) prop drilling عمیق
+❌ پاس دادن prop از ۳+ لایه بالاتر.
+✅ Context یا Composition.
+
+### ۵) `any` بدون دلیل
+❌ `const data: any = ...`
+✅ نوع مشخص یا `unknown` با type guard.
+
+### ۶) logic تکراری بین صفحات
+❌ کپی‌پیست الگوی fetch/list/export در هر صفحه.
+✅ استخراج به hook یا کامپوننت مشترک.
+
+### ۷) inline style طولانی
+❌ `style={{ padding: '20px', fontFamily: 'sans-serif', ... }}`
+✅ className با Tailwind.
+
+## قراردادهای خاص NewRay
+
+### state management
+- **AppContext** (فعلی): auth, UI, session — بزرگ است، باید split شود.
+- **workflowStore**: کارتابل و پیام — با custom event.
+- **local state**: برای state محلی کامپوننت.
+- **آینده:** Zustand برای workflow state پیچیده (پیشنهاد دیپ‌سیک).
+
+### data fetching
+- همیشه از `api` (apiClient.ts) استفاده کنید.
+- برای query با pagination: `useServerTable` (اما توجه: فعلاً pagination سمت کلاینت است).
+- برای lookup: `useMasterTableOptions` یا `fetchSelectOptionsFromTable`.
+- برای mutation: مستقیم `api.from(...).insert/update/delete`.
+
+### error handling
+- همیشه try/catch با پیام فارسی.
+- از `utils/formatDbError.ts` برای خطاهای DB.
+- از `utils/feedback.ts` برای نمایش به کاربر.
+- هرگز `alert()` استفاده نکنید.
+
+### validation
+- فرم پویا: `utils/validateDynamicForm.ts`.
+- قبل از save، همیشه validate کنید.
+- خطاها باید فارسی و واضح باشند.
+
+## چک‌لیست قبل از commit
+
+- [ ] هیچ `any` جدید اضافه نشده (یا با دلیل مستند شده).
+- [ ] هیچ `alert()` اضافه نشده.
+- [ ] کامپوننت جدید > ۳۰۰ خط ندارد (یا دلیل دارد).
+- [ ] logic تکراری استخراج شده.
+- [ ] React.memo روی کامپوننت‌های سنگین.
+- [ ] useCallback روی توابع پاس‌داده‌شده.
+- [ ] error handling فارسی.
+- [ ] type safety رعایت شده.

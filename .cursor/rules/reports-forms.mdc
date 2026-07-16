@@ -1,0 +1,71 @@
+---
+description: قوانین گزارش‌های پویا، فرم‌ها و template engine — NewRay
+globs:
+  - "pages/reports/**/*.{tsx,ts}"
+  - "services/report*.ts"
+  - "services/dynamicReports.ts"
+  - "services/entityFormRuntime.ts"
+  - "services/processFormDefinitions.ts"
+  - "services/processDesignRegistry.ts"
+  - "components/reportTemplate/**/*"
+  - "components/formDesign/**/*"
+  - "components/DynamicFormRenderer.tsx"
+  - "components/ReportModulePage.tsx"
+  - "components/DynamicReportModuleRoutes.tsx"
+---
+
+# گزارش‌های پویا و فرم‌ها — NewRay
+
+## معماری سه‌لایه
+1. **Report Definitions** (`services/reportDefinitions.ts`): تعریف گزارش‌های پویا (slug, fields, layout).
+2. **Report Templates** (`services/reportTemplates.ts`): قالب‌های بصری با expression engine.
+3. **Dynamic Form Renderer** (`components/DynamicFormRenderer.tsx`): رندر فرم‌های پویا.
+
+## مسیریابی (App.tsx)
+- `/reports/:slug` → `DynamicReportRuntime` (گزارش پویا با slug)
+- `/control-room`, `/shift-report`, `/lab-report`, ... → `ReportRouteResolver` (اگر تعریف پویا موجود باشد، آن، وگرنه fallback legacy)
+- مسیرهای پویای ماژول: `DynamicReportModuleRoutes` (از `services/reportModules.ts`)
+
+## expression engine (بحرانی — امن)
+- **هرگز** `eval()`, `new Function()`, `Function()` استفاده نکنید.
+- از `evaluateTemplateExpression` در `services/reportTemplates.ts` استفاده کنید — این تابع با `safeEvalExpression` (recursive-descent parser) کار می‌کند.
+- عملیات مجاز: `+ - * / %`, مقایسه (`>< >= <= == === != !==`), منطقی (`&& || !`), پرانتز, شناسه.
+- توابع مجاز: `IF`, `SUM`, `AVG`, `MIN`, `MAX`, `ROUND`, `CONCAT`, `DATE_DIFF`.
+- هر عبارت خارج از این مجموعه رد می‌شود (null برمی‌گردد).
+
+## اضافه‌کردن گزارش جدید
+1. در `services/reportDefinitions.ts` یک تعریف با `slug` منحصر بسازید.
+2. اگر فرم سفارشی لازم است، در `pages/reports/` فایل جدید بسازید و در `ReportRouteResolver` به‌عنوان fallback ثبت کنید.
+3. اگر گزارش از نوع matrix است، از `services/reportDefinitions.ts` الگوی موجود را کپی کنید.
+4. tracking code: `services/trackingCodes.ts` + `services/trackingPrefixes.ts`.
+
+## اضافه‌کردن ماژول فرم جدید
+1. در `services/processFormDefinitions.ts` یک تعریف با slug بسازید.
+2. در `App.tsx` با `processForm('my-slug', MyComponent)` مسیر را ثبت کنید.
+3. در `config/menuItemsCore.ts` منو را اضافه کنید.
+4. اگر جدول جدید لازم است، migration بسازید و به `ALLOWED_TABLES` اضافه کنید.
+
+## اعتبارسنجی
+- فرم پویا: `utils/validateDynamicForm.ts`
+- template JSON: `utils/validateDesignJson.ts`
+- همیشه قبل از ذخیره، validation را صدا بزنید.
+
+## ذخیره‌سازی
+- گزارش‌های پویا در `report_definitions` و `report_records` (جدول).
+- template‌ها در `report_templates` (با `template_key` منحصر).
+- فرم‌های پویا در `process_form_definitions`.
+- **هرگز** دادهٔ فرم را در localStorage ذخیره نکنید مگر cache آفلاین.
+
+## SQL Query Builder
+- `components/SqlQueryBuilderModal.tsx` برای ساخت query گزارش‌های matrix.
+- query‌ها فقط `SELECT` هستند و از `exec_read_only_query` RPC استفاده می‌کنند.
+- هرگز query writer به کاربر عادی ندهید — فقط admin.
+
+## chart و table در template
+- `components/reportTemplate/TemplateChart.tsx` — chart با recharts.
+- `components/reportTemplate/TemplateTable.tsx` — table پویا.
+- نوع chart: `bar`, `line`, `pie`, `area` (در تعریف template مشخص می‌شود).
+
+## export
+- PDF: `utils/pdfExport.ts` (html2pdf.js).
+- Excel: `xlsx` یا `xlsx-js-style` — فقط برای export، نه import (مگر ابزار admin).
